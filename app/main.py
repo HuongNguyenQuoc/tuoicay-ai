@@ -2,10 +2,13 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 
 from app import config
 from app.models import load_models
+from app.pipeline import BadImageError, analyze
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # same limit as tuoicay-api (10 MB)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -30,3 +33,18 @@ def health(request: Request) -> dict:
         "detector": models.detector is not None,
         "classifier": models.classifier is not None,
     }
+
+
+@app.post("/predict")
+def predict(request: Request, image: UploadFile = File(...)) -> dict:
+    # A normal "def" (not "async def"): FastAPI runs it in a worker thread,
+    # so the slow ONNX work does not block other requests.
+    data = image.file.read(MAX_UPLOAD_BYTES + 1)
+    if not data:
+        raise HTTPException(status_code=400, detail="Empty image")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Image is larger than 10 MB")
+    try:
+        return analyze(request.app.state.models, data)
+    except BadImageError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
