@@ -13,7 +13,7 @@ CLASSIFIER_FILE = os.getenv("CLASSIFIER_FILE", "leaf_disease_model.onnx")
 LABELS_FILES = [f for f in [os.getenv("LABELS_FILE"), "leaf_labels.json", "labels.json"] if f]
 
 # Sent to tuoicay-api in every answer. The API column is VARCHAR(20).
-MODEL_VERSION = os.getenv("MODEL_VERSION", "v0-10cls-tomato")
+MODEL_VERSION = os.getenv("MODEL_VERSION", "v1-15cls")
 if len(MODEL_VERSION) > 20:
     raise ValueError(f"MODEL_VERSION must be <= 20 chars, got {len(MODEL_VERSION)}: {MODEL_VERSION!r}")
 
