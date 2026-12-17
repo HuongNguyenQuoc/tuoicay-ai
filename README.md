@@ -27,7 +27,22 @@ The class order is read from the labels file, so a new model needs no code chang
 ```bash
 .venv/bin/uvicorn app.main:app --port 8000
 curl localhost:8000/health
+curl -F image=@../tuoicay-web/prototype/assets/leaves/tomato_late_blight_1.jpg localhost:8000/predict
 ```
+
+`POST /predict` (multipart field `image`, JPEG/PNG ≤ 10 MB) returns:
+
+```json
+{"modelVersion": "v0-10cls-tomato", "width": 900, "height": 675, "brightness": 134.8, "leavesFound": 13,
+ "leaves": [{"x1": 314, "y1": 65, "x2": 602, "y2": 291, "score": 0.93,
+             "probs": {"Tomato_Late_blight": 0.83, "...": 0.0}}]}
+```
+
+- `leavesFound` = leaves found before filtering; `leaves` = scored leaves (short side ≥ 32 px, best 12).
+- Unreadable image → 400, bigger than 10 MB → 413.
+- No thresholds or votes here: tuoicay-api applies them with each user's settings.
+- The current `leaf_detector.onnx` from `DetectDisease` only finds **tomato** leaves (pepper/potato = class 1, ignored).
+  The 15-class Colab export (17/11) is needed for pepper and potato.
 
 ## Settings (environment variables)
 
